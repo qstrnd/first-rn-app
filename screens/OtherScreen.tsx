@@ -1,10 +1,11 @@
 import React from 'react'
 import { View, Text, StyleSheet } from 'react-native'
+import BannerView from '../modules/my-module/src/BannerView'
 
 export default function OtherScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.placeholder}>Other</Text>
+      <BannerView style={styles.banner} />
     </View>
   )
 }
@@ -15,9 +16,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#f9f9f9',
+    gap: 24,
   },
-  placeholder: {
-    fontSize: 18,
-    color: '#aaa',
+  banner: {
+    width: 200,
+    height: 200,
   },
 })
