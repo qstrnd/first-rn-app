@@ -37,7 +37,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
       editedAt: null,
       completedAt: null,
     }
-    save([task, ...tasks])
+    save([...tasks, task])
   }
 
   function deleteTask(id: string) {

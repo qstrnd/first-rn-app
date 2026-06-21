@@ -18,7 +18,7 @@ function fmt(iso: string | null): string {
   return new Date(iso).toLocaleString()
 }
 
-export default function DetailsScreen({ route, navigation }: Props) {
+export default function DetailsScreen({ route }: Props) {
   const { taskId } = route.params
   const { tasks, updateTaskTitle, toggleComplete } = useTasks()
   const task = tasks.find(t => t.id === taskId)
@@ -33,12 +33,11 @@ export default function DetailsScreen({ route, navigation }: Props) {
     )
   }
 
-  function handleSave() {
+  function handleTitleBlur() {
     const trimmed = title.trim()
     if (trimmed && trimmed !== task!.title) {
       updateTaskTitle(taskId, trimmed)
     }
-    navigation.goBack()
   }
 
   return (
@@ -47,6 +46,7 @@ export default function DetailsScreen({ route, navigation }: Props) {
         style={styles.titleInput}
         value={title}
         onChangeText={setTitle}
+        onBlur={handleTitleBlur}
         multiline
         placeholder="Task title"
         placeholderTextColor="#aaa"
@@ -77,10 +77,6 @@ export default function DetailsScreen({ route, navigation }: Props) {
           <Text style={styles.metaValue}>{fmt(task.completedAt)}</Text>
         </View>
       </View>
-
-      <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-        <Text style={styles.saveButtonText}>Save & Go Back</Text>
-      </TouchableOpacity>
     </ScrollView>
   )
 }
@@ -154,16 +150,5 @@ const styles = StyleSheet.create({
     color: '#111',
     flexShrink: 1,
     textAlign: 'right',
-  },
-  saveButton: {
-    backgroundColor: '#1976d2',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  saveButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 })

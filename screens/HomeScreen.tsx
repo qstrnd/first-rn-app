@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -6,8 +6,11 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
-  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useHeaderHeight } from '@react-navigation/elements'
 import Swipeable from 'react-native-gesture-handler/Swipeable'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useTasks } from '../TasksContext'
@@ -16,14 +19,16 @@ import { RootStackParamList, Task } from '../types'
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>
 
 export default function HomeScreen({ navigation }: Props) {
-  const { tasks, addTask, deleteTask } = useTasks()
+  const { tasks, addTask, deleteTask, toggleComplete } = useTasks()
   const [input, setInput] = useState('')
+  const insets = useSafeAreaInsets()
+  const headerHeight = useHeaderHeight()
+  const listRef = useRef<FlatList>(null)
 
-  function handleAdd() {
+  function handleSubmit() {
     if (!input.trim()) return
     addTask(input.trim())
     setInput('')
-    Keyboard.dismiss()
   }
 
   function renderRightActions(id: string) {
@@ -42,39 +47,57 @@ export default function HomeScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('Details', { taskId: item.id })}
           activeOpacity={0.7}
         >
-          <View style={[styles.dot, item.completed && styles.dotDone]} />
           <Text style={[styles.rowTitle, item.completed && styles.rowTitleDone]}>
             {item.title}
           </Text>
+          <TouchableOpacity
+            style={styles.checkbox}
+            onPress={() => toggleComplete(item.id)}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            {item.completed && <Text style={styles.checkmark}>✓</Text>}
+          </TouchableOpacity>
         </TouchableOpacity>
       </Swipeable>
     )
   }
 
-  return (
-    <View style={styles.container}>
-      <FlatList
-        data={tasks}
-        keyExtractor={item => item.id}
-        renderItem={renderItem}
-        ListEmptyComponent={<Text style={styles.empty}>No tasks yet. Add one below.</Text>}
-        contentContainerStyle={tasks.length === 0 && styles.emptyContainer}
-      />
-      <View style={styles.inputRow}>
+  function renderNewItemRow() {
+    return (
+      <View style={styles.row}>
         <TextInput
-          style={styles.input}
+          style={styles.newItemInput}
           value={input}
           onChangeText={setInput}
           placeholder="New task..."
-          placeholderTextColor="#aaa"
+          placeholderTextColor="#bbb"
           returnKeyType="done"
-          onSubmitEditing={handleAdd}
+          blurOnSubmit={false}
+          onSubmitEditing={handleSubmit}
+          onFocus={() => listRef.current?.scrollToEnd({ animated: true })}
+          underlineColorAndroid="transparent"
         />
-        <TouchableOpacity style={styles.addButton} onPress={handleAdd}>
-          <Text style={styles.addButtonText}>Add</Text>
-        </TouchableOpacity>
       </View>
-    </View>
+    )
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
+    >
+      <FlatList
+        ref={listRef}
+        data={tasks}
+        keyExtractor={item => item.id}
+        renderItem={renderItem}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        ListFooterComponent={renderNewItemRow()}
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
+      />
+    </KeyboardAvoidingView>
   )
 }
 
@@ -93,17 +116,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e0e0e0',
     gap: 12,
   },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#888',
-  },
-  dotDone: {
-    backgroundColor: '#4caf50',
-    borderColor: '#4caf50',
-  },
   rowTitle: {
     fontSize: 16,
     color: '#111',
@@ -112,6 +124,21 @@ const styles = StyleSheet.create({
   rowTitleDone: {
     textDecorationLine: 'line-through',
     color: '#888',
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderWidth: 2,
+    borderColor: '#ccc',
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkmark: {
+    color: '#4caf50',
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 22,
   },
   deleteAction: {
     backgroundColor: '#e53935',
@@ -124,44 +151,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 15,
   },
-  emptyContainer: {
+  newItemInput: {
     flex: 1,
-    justifyContent: 'center',
-  },
-  empty: {
-    textAlign: 'center',
-    color: '#aaa',
-    fontSize: 15,
-    marginTop: 60,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    padding: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#e0e0e0',
-    backgroundColor: '#fff',
-    gap: 8,
-  },
-  input: {
-    flex: 1,
-    height: 44,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    paddingHorizontal: 12,
     fontSize: 16,
     color: '#111',
-    backgroundColor: '#fafafa',
-  },
-  addButton: {
-    backgroundColor: '#1976d2',
-    borderRadius: 8,
-    paddingHorizontal: 18,
-    justifyContent: 'center',
-  },
-  addButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    paddingVertical: 0,
   },
 })
