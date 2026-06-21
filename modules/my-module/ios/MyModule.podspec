@@ -5,10 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'A sample project description'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'
-  s.platforms      = {
-    :ios => '16.4',
-    :tvos => '16.4'
-  }
+  s.platform       = :ios, '15.1'
   s.source         = { git: '' }
   s.static_framework = true
 
