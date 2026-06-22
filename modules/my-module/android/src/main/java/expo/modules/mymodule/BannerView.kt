@@ -3,9 +3,10 @@ package expo.modules.mymodule
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
+import android.graphics.Shader
 import android.view.View
 import android.view.ViewGroup.LayoutParams
 import expo.modules.kotlin.AppContext
@@ -14,65 +15,61 @@ import expo.modules.kotlin.views.ExpoView
 class BannerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   init {
     addView(
-      AndroidLogoView(context),
+      KotlinLogoView(context),
       LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
     )
   }
 }
 
-// Draws the Android robot logo using Canvas primitives.
-private class AndroidLogoView(context: Context) : View(context) {
-
+// Draws the Kotlin logo K using three gradient triangles.
+// The K shape is a square minus the right-center notch triangle:
+//   notch = (w,0) → (w/2,h/2) → (w,h)
+// Remaining shape = top triangle + left triangle + bottom-right triangle.
+private class KotlinLogoView(context: Context) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-  private val green = Color.parseColor("#3DDC84")
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    val w = width.toFloat()
+    val h = height.toFloat()
+    val cx = w / 2f
+    val cy = h / 2f
 
-    val size = minOf(width, height).toFloat()
-    val ox = (width - size) / 2f
-    val oy = (height - size) / 2f
+    canvas.drawColor(Color.WHITE)
 
-    fun x(px: Float) = ox + size * px
-    fun y(py: Float) = oy + size * py
+    // Top triangle: (0,0) → (w,0) → (cx,cy) — top arm of K
+    // Gradient: Kotlin blue → Kotlin orange, left to right
+    paint.shader = LinearGradient(
+      0f, 0f, w, 0f,
+      Color.parseColor("#1BA3E0"), Color.parseColor("#F4890B"),
+      Shader.TileMode.CLAMP
+    )
+    canvas.drawPath(Path().apply {
+      moveTo(0f, 0f); lineTo(w, 0f); lineTo(cx, cy); close()
+    }, paint)
 
-    paint.style = Paint.Style.FILL
+    // Left triangle: (0,0) → (cx,cy) → (0,h) — vertical bar of K
+    // Gradient: Kotlin blue → Kotlin magenta, top to bottom
+    paint.shader = LinearGradient(
+      0f, 0f, 0f, h,
+      Color.parseColor("#1BA3E0"), Color.parseColor("#C757BC"),
+      Shader.TileMode.CLAMP
+    )
+    canvas.drawPath(Path().apply {
+      moveTo(0f, 0f); lineTo(cx, cy); lineTo(0f, h); close()
+    }, paint)
 
-    // Head: upper semi-circle + rectangular fill
-    paint.color = green
-    val headRect = RectF(x(0.18f), y(0.20f), x(0.82f), y(0.58f))
-    val headMidY = (headRect.top + headRect.bottom) / 2f
-    canvas.drawArc(headRect, 180f, 180f, false, paint)
-    canvas.drawRect(headRect.left, headMidY, headRect.right, headRect.bottom, paint)
+    // Bottom-right triangle: (cx,cy) → (w,h) → (0,h) — bottom arm of K
+    // Gradient: Kotlin magenta → Kotlin purple, left to right
+    paint.shader = LinearGradient(
+      0f, h, w, h,
+      Color.parseColor("#C757BC"), Color.parseColor("#7B52AE"),
+      Shader.TileMode.CLAMP
+    )
+    canvas.drawPath(Path().apply {
+      moveTo(cx, cy); lineTo(w, h); lineTo(0f, h); close()
+    }, paint)
 
-    // Eyes
-    paint.color = Color.WHITE
-    canvas.drawCircle(x(0.36f), y(0.37f), size * 0.057f, paint)
-    canvas.drawCircle(x(0.64f), y(0.37f), size * 0.057f, paint)
-
-    // Antennae
-    paint.color = green
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = size * 0.046f
-    paint.strokeCap = Paint.Cap.ROUND
-    canvas.drawLine(x(0.36f), y(0.22f), x(0.24f), y(0.07f), paint)
-    canvas.drawLine(x(0.64f), y(0.22f), x(0.76f), y(0.07f), paint)
-    paint.style = Paint.Style.FILL
-
-    // Body
-    canvas.drawRoundRect(RectF(x(0.14f), y(0.56f), x(0.86f), y(0.86f)),
-      size * 0.07f, size * 0.07f, paint)
-
-    // Arms
-    canvas.drawRoundRect(RectF(x(0.02f), y(0.56f), x(0.14f), y(0.80f)),
-      size * 0.055f, size * 0.055f, paint)
-    canvas.drawRoundRect(RectF(x(0.86f), y(0.56f), x(0.98f), y(0.80f)),
-      size * 0.055f, size * 0.055f, paint)
-
-    // Legs
-    canvas.drawRoundRect(RectF(x(0.27f), y(0.84f), x(0.44f), y(0.98f)),
-      size * 0.045f, size * 0.045f, paint)
-    canvas.drawRoundRect(RectF(x(0.56f), y(0.84f), x(0.73f), y(0.98f)),
-      size * 0.045f, size * 0.045f, paint)
+    paint.shader = null
   }
 }
